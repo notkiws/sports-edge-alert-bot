@@ -25,3 +25,4 @@ class Settings:
         "FIRST_HALF_RESULT",
         "FIRST_HALF_TOTAL",
     )
+    football_disabled_competitions: tuple[str, ...] = ("PD",)

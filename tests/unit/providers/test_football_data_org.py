@@ -64,10 +64,22 @@ def test_scheduled_match_allows_scores_to_be_absent() -> None:
     assert match.quality_flags == frozenset()
 
 
-def test_rejects_competition_outside_verified_free_allowlist() -> None:
+def test_normalizes_bundesliga_expansion_competition() -> None:
     payload = deepcopy(finished_payload())
-    payload["competition"]["code"] = "EL"  # type: ignore[index]
-    payload["competition"]["name"] = "UEFA Europa League"  # type: ignore[index]
+    payload["competition"]["code"] = "BL1"  # type: ignore[index]
+    payload["competition"]["name"] = "Bundesliga"  # type: ignore[index]
 
-    with pytest.raises(UnsupportedCompetition, match="EL"):
+    match = FootballDataOrgAdapter().normalize_match(payload)
+
+    assert match.competition.code == "BL1"
+    assert match.competition.name == "Bundesliga"
+
+
+@pytest.mark.parametrize(("code", "name"), (("EL", "Europa League"), ("FL1", "Ligue 1")))
+def test_rejects_competition_outside_verified_free_allowlist(code: str, name: str) -> None:
+    payload = deepcopy(finished_payload())
+    payload["competition"]["code"] = code  # type: ignore[index]
+    payload["competition"]["name"] = name  # type: ignore[index]
+
+    with pytest.raises(UnsupportedCompetition, match=code):
         FootballDataOrgAdapter().normalize_match(payload)

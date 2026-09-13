@@ -46,7 +46,10 @@ Verified free-tier terms/features:
 - fixtures and league tables;
 - 10 calls/minute.
 
-The free highlights include Premier League, La Liga, Serie A, Eredivisie, and Champions League. Europa League is present in the provider’s overall catalogue, but its availability under the exact free account must be tested.
+The authenticated free account includes Premier League, La Liga, Serie A, Eredivisie,
+Bundesliga (`BL1`), Ligue 1 (`FL1`), and Champions League. Ligue 1 was tested and
+disabled; Europa League is present in the provider’s overall catalogue, but its
+availability under the exact free account must be tested.
 
 Useful for fixtures, results, tables, and result-based baseline models. Not sufficient alone for current injuries, comprehensive xG, historical bookmaker odds, or all V1 markets.
 

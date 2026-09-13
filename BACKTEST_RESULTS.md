@@ -74,13 +74,16 @@ This does not validate executable Polymarket edge. Tennis alerts remain disabled
 
 No Telegram sending, scheduler, automatic betting, wallet signing, deposits, withdrawals, or stakes are enabled by this validation.
 
-## Expansion status (Bundesliga and Ligue 1)
+## Expansion status
 
-Bundesliga (`BL1`) and Ligue 1 (`FL1`) passed the frozen 0.60 chronological backtest
-gate and were enabled, then disabled after their first live week underperformed the
-original five-competition strategy and produced noise. Their data no longer enters
-model fitting, rolling-form features, or Telegram delivery. The original
-five-competition strategy remains frozen and unchanged.
+Bundesliga (`BL1`) passed the frozen 0.60 chronological backtest and is active on an
+isolated expansion model (live 8/8 to date). Ligue 1 (`FL1`) passed the backtest gate
+but is disabled (live 1/5) and removed from the model.
 
-Their backtest record is preserved in git history (`feat: add Bundesliga and Ligue 1
+La Liga (`PD`) is part of the frozen five-competition strategy. After a weak live
+start (1/4) its alerts are suppressed via `football_disabled_competitions`; its data
+still trains the frozen model, so the other leagues' output stays byte-identical.
+Re-enable it by removing `PD` from that list once its live hit rate recovers.
+
+Backtest records are preserved in git history (`feat: add Bundesliga and Ligue 1
 alerts`).

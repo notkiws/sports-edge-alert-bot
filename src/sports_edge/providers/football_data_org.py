@@ -11,7 +11,10 @@ from sports_edge.domain.football import (
     MatchStatus,
 )
 
-VERIFIED_FREE_COMPETITIONS = frozenset({"PL", "PD", "SA", "DED", "CL"})
+EXPANSION_COMPETITIONS = frozenset({"BL1"})
+VERIFIED_FREE_COMPETITIONS = frozenset(
+    {"PL", "PD", "SA", "DED", "CL"}
+) | EXPANSION_COMPETITIONS
 
 
 class UnsupportedCompetition(ValueError):

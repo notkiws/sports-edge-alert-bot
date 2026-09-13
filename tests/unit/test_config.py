@@ -23,3 +23,4 @@ def test_strategy_defaults_match_frozen_v1() -> None:
         "FIRST_HALF_RESULT",
         "FIRST_HALF_TOTAL",
     )
+    assert settings.football_disabled_competitions == ("PD",)

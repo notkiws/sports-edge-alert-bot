@@ -36,12 +36,14 @@ The free account must be tested for exact competition and historical-season avai
 Target:
 
 - Premier League
-- La Liga
 - Serie A
 - Eredivisie
 - UEFA Champions League main competition
+- Bundesliga (expansion model)
 - UEFA Europa League main competition, only if available under the selected account
 
+La Liga (`PD`) alerts are disabled pending improved live hit rate; its data still
+trains the frozen model. Ligue 1 (`FL1`) is disabled and removed from the model.
 Exclude domestic cups and UEFA qualifying rounds.
 
 ### Football data available to the model

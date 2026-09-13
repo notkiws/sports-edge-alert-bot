@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from sports_edge.domain.football import (
@@ -14,6 +15,7 @@ from sports_edge.domain.football import (
 from sports_edge.features.football import UpcomingFootballFeatureSnapshot
 from sports_edge.models.football import FootballProbabilities
 from sports_edge.runtime.football import (
+    _model_history_pools,
     collect_upcoming_fixtures,
     load_historical_matches,
     produce_runtime_forecasts,
@@ -54,6 +56,55 @@ def snapshot() -> UpcomingFootballFeatureSnapshot:
         away_days_rest=7,
         prior_h2h_matches=4,
     )
+
+
+def probabilities() -> FootballProbabilities:
+    return FootballProbabilities(
+        expected_home_goals=1.8,
+        expected_away_goals=0.8,
+        home_win=0.65,
+        draw=0.22,
+        away_win=0.13,
+        over_2_5=0.70,
+        both_teams_to_score=0.90,
+    )
+
+
+def test_expansion_history_is_isolated_from_legacy_model() -> None:
+    premier_league = SimpleNamespace(competition=SimpleNamespace(code="PL"))
+    bundesliga = SimpleNamespace(competition=SimpleNamespace(code="BL1"))
+
+    legacy, expansion = _model_history_pools(
+        (premier_league, bundesliga)  # type: ignore[arg-type]
+    )
+
+    assert [item.competition.code for item in legacy] == ["PL"]
+    assert [item.competition.code for item in expansion] == ["PL", "BL1"]
+
+
+def test_bundesliga_uses_its_own_chronological_backtest_evidence() -> None:
+    selections = qualify_runtime_forecasts(
+        replace(snapshot(), competition_code="BL1"),
+        probabilities(),
+    )
+
+    evidence = {
+        item.market: (item.historical_hit_rate, item.historical_sample_size)
+        for item in selections
+    }
+    assert evidence == {
+        "1X2": (0.7857, 70),
+        "TOTAL_2_5": (0.6744, 86),
+    }
+
+
+def test_la_liga_selections_are_suppressed() -> None:
+    selections = qualify_runtime_forecasts(
+        replace(snapshot(), competition_code="PD", competition_name="Primera Division"),
+        probabilities(),
+    )
+
+    assert selections == ()
 
 
 def test_runtime_qualification_uses_only_frozen_markets_and_metrics() -> None:
