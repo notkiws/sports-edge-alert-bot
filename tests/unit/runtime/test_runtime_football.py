@@ -3,7 +3,6 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 from sports_edge.domain.football import (
@@ -15,7 +14,6 @@ from sports_edge.domain.football import (
 from sports_edge.features.football import UpcomingFootballFeatureSnapshot
 from sports_edge.models.football import FootballProbabilities
 from sports_edge.runtime.football import (
-    _model_history_pools,
     collect_upcoming_fixtures,
     load_historical_matches,
     produce_runtime_forecasts,
@@ -58,19 +56,6 @@ def snapshot() -> UpcomingFootballFeatureSnapshot:
     )
 
 
-def test_expansion_history_is_isolated_from_legacy_model() -> None:
-    premier_league = SimpleNamespace(competition=SimpleNamespace(code="PL"))
-    bundesliga = SimpleNamespace(competition=SimpleNamespace(code="BL1"))
-    ligue_one = SimpleNamespace(competition=SimpleNamespace(code="FL1"))
-
-    legacy, expansion = _model_history_pools(
-        (premier_league, bundesliga, ligue_one)  # type: ignore[arg-type]
-    )
-
-    assert [item.competition.code for item in legacy] == ["PL"]
-    assert [item.competition.code for item in expansion] == ["PL", "BL1", "FL1"]
-
-
 def test_runtime_qualification_uses_only_frozen_markets_and_metrics() -> None:
     probabilities = FootballProbabilities(
         expected_home_goals=1.8,
@@ -93,33 +78,6 @@ def test_runtime_qualification_uses_only_frozen_markets_and_metrics() -> None:
     assert selections[1].historical_hit_rate == 0.7128
     assert selections[1].historical_sample_size == 296
     assert all(item.grade == "A" for item in selections)
-
-
-def test_new_leagues_use_their_own_chronological_backtest_evidence() -> None:
-    probabilities = FootballProbabilities(
-        expected_home_goals=1.8,
-        expected_away_goals=0.8,
-        home_win=0.65,
-        draw=0.22,
-        away_win=0.13,
-        over_2_5=0.70,
-        both_teams_to_score=0.90,
-    )
-    expected = {
-        "BL1": {"1X2": (0.7857, 70), "TOTAL_2_5": (0.6744, 86)},
-        "FL1": {"1X2": (0.6290, 62), "TOTAL_2_5": (0.7170, 53)},
-    }
-
-    for code, evidence in expected.items():
-        selections = qualify_runtime_forecasts(
-            replace(snapshot(), competition_code=code),
-            probabilities,
-        )
-        actual = {
-            item.market: (item.historical_hit_rate, item.historical_sample_size)
-            for item in selections
-        }
-        assert actual == evidence
 
 
 def test_grade_c_reason_identifies_each_teams_prior_match_count() -> None:
