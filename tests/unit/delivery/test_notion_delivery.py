@@ -71,3 +71,26 @@ def test_network_error_is_wrapped() -> None:
 
     with pytest.raises(NotionDeliveryError, match="network"):
         client.create_page("db-123", {})
+
+
+def test_rate_limit_is_retried_then_succeeds() -> None:
+    attempts = 0
+    waits: list[float] = []
+
+    def transport(url, method, headers, payload):
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise HTTPError(url, 429, "Too Many Requests", {}, None)
+        return {"id": "page-1"}
+
+    client = NotionClient(
+        token="secret-abc",
+        transport=transport,
+        max_retries=3,
+        sleep=waits.append,
+    )
+
+    assert client.create_page("db-123", {}) == "page-1"
+    assert attempts == 3
+    assert waits == [1.0, 2.0]

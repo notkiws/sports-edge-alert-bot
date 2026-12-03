@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -45,12 +46,18 @@ class NotionClient:
         *,
         transport: Transport = _default_transport,
         base_url: str = BASE_URL,
+        max_retries: int = 3,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if not token:
             raise ValueError("Notion token cannot be empty")
+        if max_retries < 0:
+            raise ValueError("max_retries cannot be negative")
         self._token = token
         self._transport = transport
         self._base_url = base_url.rstrip("/")
+        self._max_retries = max_retries
+        self._sleep = sleep
 
     def _request(
         self,
@@ -64,13 +71,20 @@ class NotionClient:
             "Notion-Version": NOTION_VERSION,
             "Content-Type": "application/json",
         }
-        try:
-            return self._transport(url, method, headers, payload)
-        except HTTPError as error:
-            code = error.code
-            raise NotionDeliveryError(f"Notion request failed with HTTP {code}") from None
-        except URLError:
-            raise NotionDeliveryError("Notion network request failed") from None
+        for attempt in range(self._max_retries + 1):
+            try:
+                return self._transport(url, method, headers, payload)
+            except HTTPError as error:
+                code = error.code
+                if code == 429 and attempt < self._max_retries:
+                    self._sleep(float(2**attempt))
+                    continue
+                raise NotionDeliveryError(
+                    f"Notion request failed with HTTP {code}"
+                ) from None
+            except URLError:
+                raise NotionDeliveryError("Notion network request failed") from None
+        raise AssertionError("retry loop exited unexpectedly")
 
     def create_page(
         self,
