@@ -12,7 +12,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from sports_edge.reporting.telegram import render_daily_report
+from sports_edge.reporting.telegram import FootballReportSelection, render_daily_report
 from sports_edge.scheduling.dry_run import DailyReportBatch
 
 
@@ -156,6 +156,7 @@ def deliver_due_batches(
     now_utc: datetime,
     state_path: Path,
     polling_window: timedelta = timedelta(minutes=15),
+    selections_log_path: Path | None = None,
 ) -> DeliverySummary:
     """Deliver due football selections while suppressing confirmed duplicates."""
 
@@ -189,4 +190,50 @@ def deliver_due_batches(
                 duplicates += 1
             else:
                 sent += 1
+                if selections_log_path is not None:
+                    _append_sent_record(
+                        selections_log_path,
+                        _sent_record(
+                            selection,
+                            delivery_key=delivery_key,
+                            message_id=message_id,
+                            sent_at_utc=now_utc,
+                        ),
+                    )
     return DeliverySummary(sent=sent, duplicates=duplicates)
+
+
+def _sent_record(
+    selection: FootballReportSelection,
+    *,
+    delivery_key: str,
+    message_id: int,
+    sent_at_utc: datetime,
+) -> dict[str, object]:
+    """Capture the full selection so downstream journals need no re-derivation."""
+
+    return {
+        "delivery_key": delivery_key,
+        "message_id": message_id,
+        "sent_at_utc": sent_at_utc.isoformat(),
+        "competition": selection.competition,
+        "kickoff_utc": selection.kickoff_utc.isoformat(),
+        "home_team": selection.home_team,
+        "away_team": selection.away_team,
+        "market": selection.market,
+        "selection_en": selection.selection_en,
+        "selection_id": selection.selection_id,
+        "probability": selection.probability,
+        "historical_hit_rate": selection.historical_hit_rate,
+        "historical_sample_size": selection.historical_sample_size,
+        "grade": selection.grade,
+    }
+
+
+def _append_sent_record(path: Path, record: Mapping[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.write(json.dumps(record, sort_keys=True) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())

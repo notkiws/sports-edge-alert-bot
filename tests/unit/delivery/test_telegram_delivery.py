@@ -1,3 +1,4 @@
+import json
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -160,3 +161,90 @@ def test_deliver_due_batches_sends_each_selection_once(tmp_path: Path) -> None:
     assert second.duplicates == 1
     assert len(transport.calls) == 1
     assert "Reason / Alasan:" in str(transport.calls[0][1]["text"])
+
+
+def test_deliver_due_batches_records_sent_selection_details(tmp_path: Path) -> None:
+    selection = FootballReportSelection(
+        competition="Premier League",
+        kickoff_utc=datetime(2026, 9, 5, 14, tzinfo=UTC),
+        home_team="Manchester City FC",
+        away_team="Coventry City FC",
+        market="1X2",
+        selection_en="HOME",
+        selection_id="TUAN RUMAH",
+        probability=0.761,
+        historical_hit_rate=0.713,
+        historical_sample_size=296,
+        grade="C",
+        reasoning_en="reason",
+        reasoning_id="alasan",
+        warning_en="",
+        warning_id="",
+    )
+    transport = FakeTransport({"ok": True, "result": {"message_id": 42}})
+    client = TelegramBotClient(token="fake-token", transport=transport)
+    log_path = tmp_path / "telegram-sent-selections.jsonl"
+
+    summary = deliver_due_batches(
+        client,
+        chat_id="123",
+        batches=build_daily_batches((selection,)),
+        now_utc=datetime(2026, 9, 5, 11, tzinfo=UTC),
+        state_path=tmp_path / "telegram-deliveries.jsonl",
+        selections_log_path=log_path,
+    )
+
+    assert summary.sent == 1
+    records = [json.loads(line) for line in log_path.read_text().splitlines()]
+    assert len(records) == 1
+    assert records[0]["competition"] == "Premier League"
+    assert records[0]["home_team"] == "Manchester City FC"
+    assert records[0]["away_team"] == "Coventry City FC"
+    assert records[0]["market"] == "1X2"
+    assert records[0]["selection_en"] == "HOME"
+    assert records[0]["grade"] == "C"
+    assert records[0]["sent_at_utc"] == "2026-09-05T11:00:00+00:00"
+
+
+def test_deliver_due_batches_logs_only_confirmed_sends(tmp_path: Path) -> None:
+    selection = FootballReportSelection(
+        competition="Premier League",
+        kickoff_utc=datetime(2026, 9, 5, 14, tzinfo=UTC),
+        home_team="Manchester City FC",
+        away_team="Coventry City FC",
+        market="1X2",
+        selection_en="HOME",
+        selection_id="TUAN RUMAH",
+        probability=0.761,
+        historical_hit_rate=0.713,
+        historical_sample_size=296,
+        grade="C",
+        reasoning_en="reason",
+        reasoning_id="alasan",
+        warning_en="",
+        warning_id="",
+    )
+    transport = FakeTransport({"ok": True, "result": {"message_id": 42}})
+    client = TelegramBotClient(token="fake-token", transport=transport)
+    state_path = tmp_path / "telegram-deliveries.jsonl"
+    log_path = tmp_path / "telegram-sent-selections.jsonl"
+    batches = build_daily_batches((selection,))
+
+    deliver_due_batches(
+        client,
+        chat_id="123",
+        batches=batches,
+        now_utc=datetime(2026, 9, 5, 11, tzinfo=UTC),
+        state_path=state_path,
+        selections_log_path=log_path,
+    )
+    deliver_due_batches(
+        client,
+        chat_id="123",
+        batches=batches,
+        now_utc=datetime(2026, 9, 5, 11, 5, tzinfo=UTC),
+        state_path=state_path,
+        selections_log_path=log_path,
+    )
+
+    assert len(log_path.read_text().splitlines()) == 1

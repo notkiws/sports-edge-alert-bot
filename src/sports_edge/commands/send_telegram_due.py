@@ -26,6 +26,7 @@ def send_due_reports(
     *,
     now_utc: datetime,
     environ: Mapping[str, str],
+    selections_log_path: Path | None = None,
 ) -> SendCommandResult:
     """Send due reports only when the explicit environment gate is enabled."""
 
@@ -43,6 +44,7 @@ def send_due_reports(
         batches=build_daily_batches(_load_selections(source)),
         now_utc=now_utc,
         state_path=state_path,
+        selections_log_path=selections_log_path,
     )
     return SendCommandResult(
         enabled=True,
@@ -63,12 +65,18 @@ def main() -> None:
         type=Path,
         default=Path("artifacts/runtime/telegram-deliveries.jsonl"),
     )
+    parser.add_argument(
+        "--selections-log",
+        type=Path,
+        default=Path("artifacts/runtime/telegram-sent-selections.jsonl"),
+    )
     arguments = parser.parse_args()
     result = send_due_reports(
         arguments.input,
         arguments.state,
         now_utc=datetime.now(UTC),
         environ=os.environ,
+        selections_log_path=arguments.selections_log,
     )
     print(json.dumps(asdict(result), sort_keys=True))
 
