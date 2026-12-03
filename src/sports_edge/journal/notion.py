@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
+
+_WIB = ZoneInfo("Asia/Jakarta")
 
 JOURNAL_LEAGUE_NAMES = {
     "Premier League": "Premier League",
@@ -158,6 +162,7 @@ class JournalRow:
     prediction: str
     grade: str
     result: str
+    kickoff_date: str
 
     @property
     def key(self) -> tuple[str, str, str, str]:
@@ -223,6 +228,7 @@ def build_journal_row(
         result="Correct"
         if is_correct(market, selection_en, home_goals, away_goals)
         else "Incorrect",
+        kickoff_date=journal_date(str(record["kickoff_utc"])),
     )
 
 
@@ -237,10 +243,17 @@ def journal_key(record: Mapping[str, Any]) -> tuple[str, str, str, str]:
     )
 
 
+def journal_date(kickoff_utc: str) -> str:
+    """Calendar date in WIB, matching how alerts present kickoff times."""
+
+    return datetime.fromisoformat(kickoff_utc).astimezone(_WIB).date().isoformat()
+
+
 def notion_properties(row: JournalRow) -> dict[str, object]:
     """Build the tracker's property payload, matching its existing schema."""
 
     return {
+        "Date": {"date": {"start": row.kickoff_date}},
         "League": {"select": {"name": row.league}},
         "Home": {"rich_text": [{"text": {"content": row.home}}]},
         "Away": {"rich_text": [{"text": {"content": row.away}}]},

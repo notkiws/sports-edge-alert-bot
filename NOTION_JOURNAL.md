@@ -38,6 +38,9 @@ Team names follow the tracker's existing short style (`Manchester City FC` becom
 `Man City`, `FC Bayern München` becomes `Bayern`) through an explicit alias table with
 a suffix-stripping fallback for clubs that are not yet mapped.
 
+Each row also carries a `Date` property set to the kickoff calendar date in WIB, so the
+database can be sorted in match order rather than by creation time.
+
 ## Configuration
 
 Private runtime values (never commit them):

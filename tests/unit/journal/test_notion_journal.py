@@ -4,6 +4,7 @@ from sports_edge.journal.notion import (
     build_journal_row,
     existing_row_keys,
     is_correct,
+    journal_date,
     journal_league,
     journal_prediction,
     journal_team,
@@ -67,6 +68,7 @@ def test_build_journal_row_uses_tracker_vocabulary() -> None:
     assert row.prediction == "Home Win"
     assert row.grade == "C"
     assert row.result == "Correct"
+    assert row.kickoff_date == "2026-09-12"
     assert row.key == ("Bundesliga", "Borussia Dortmund", "SC Paderborn", "Home Win")
 
 
@@ -80,6 +82,7 @@ def test_notion_properties_match_existing_schema() -> None:
     row = build_journal_row(RECORD, home_goals=3, away_goals=0)
     properties = notion_properties(row)
 
+    assert properties["Date"] == {"date": {"start": "2026-09-12"}}
     assert properties["League"] == {"select": {"name": "Bundesliga"}}
     assert properties["Home"] == {
         "rich_text": [{"text": {"content": "Borussia Dortmund"}}]
@@ -88,6 +91,12 @@ def test_notion_properties_match_existing_schema() -> None:
     assert properties["Prediction"] == {"select": {"name": "Home Win"}}
     assert properties["Grade"] == {"select": {"name": "C"}}
     assert properties["Result"] == {"select": {"name": "Correct"}}
+
+
+def test_journal_date_uses_wib_calendar_boundary() -> None:
+    assert journal_date("2026-11-29T19:00:00+00:00") == "2026-11-30"
+    assert journal_date("2026-11-29T17:00:00+00:00") == "2026-11-30"
+    assert journal_date("2026-11-29T14:30:00+00:00") == "2026-11-29"
 
 
 def test_existing_row_keys_reads_stored_rows() -> None:
