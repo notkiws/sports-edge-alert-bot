@@ -295,6 +295,12 @@ showing each team's available prior-match count.
 - Commercial/subscription distribution
 - Automated ATP/WTA website scraping
 
+Accumulators stay excluded from the core strategy. A separate, clearly labelled
+experimental analytics block may report the highest-probability 3- and 4-leg
+combinations derived from journal-observed performance. It is informational only, it
+never consults or claims odds, and it does not form part of the validated forecast
+policy.
+
 ## 12. Launch rule
 
 The bot may send football probability forecasts after the two-season chronological football backtest and calibration gates pass.
