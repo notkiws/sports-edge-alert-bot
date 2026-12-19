@@ -57,6 +57,26 @@ python -m sports_edge.commands.sync_notion_journal
 
 `--dry-run` reports what would be written without creating any page.
 
+## Journal statistics
+
+`scripts/journal_stats.py` prints accuracy totals plus breakdowns by grade, league,
+market, prediction type, league x market, and backed club. It uses only the standard
+library, so it can be shared as a single file.
+
+```bash
+# from a CSV export (no credentials needed)
+python scripts/journal_stats.py --csv journal.csv
+
+# straight from Notion (needs NOTION_TOKEN and NOTION_DATABASE_ID)
+python scripts/journal_stats.py --notion
+python scripts/journal_stats.py --notion --export-csv journal.csv
+```
+
+Rates carry Wilson intervals so small samples stay visibly uncertain. Groups under
+20 are labelled `sampel kecil`, the club breakdown hides anything under 3 rows, and
+the significance section only tests groups with at least 10 rows per side (30 for
+leagues).
+
 ## Operational gate
 
 Sync runs on a schedule only after the mapping is validated against existing rows and
